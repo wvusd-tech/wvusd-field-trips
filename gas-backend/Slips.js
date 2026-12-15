@@ -144,7 +144,7 @@ function submitStudentSlip(formData) {
     var slipId = "SLIP-STU-" + Utilities.getUuid().substring(0, 8).toUpperCase();
     var nowTimestamp = new Date().toISOString();
 
-    // Handle Insurance Card Upload & OCR
+    // Handle Insurance Card Upload (OCR scanning disabled - upload-only mode)
     var cardUrl = "";
     var ocrSummary = "";
     if (formData.insuranceCardBase64) {
@@ -153,7 +153,7 @@ function submitStudentSlip(formData) {
         formData.insuranceCardBase64,
         "image/jpeg"
       );
-      ocrSummary = analyzeInsuranceCard(formData.insuranceCardBase64);
+      ocrSummary = "Upload only (scanning disabled)";
     }
 
     // Check for Medical Needs / Medication and trigger Instant Nurse Alert
