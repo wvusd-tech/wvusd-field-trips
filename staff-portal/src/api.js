@@ -8,7 +8,7 @@
 export const GAS_API_URL = import.meta.env.VITE_API_URL || 
   import.meta.env.VITE_GAS_API_URL || 
   localStorage.getItem('WVUSD_GAS_API_URL') || 
-  "https://script.google.com/macros/s/AKfycbwWP8YfJoAAnsNRafPl1mrwe02-YOtSOlateBqPxYXqsDGpGo-R6CtoVUH4oyynfCdn/exec";
+  "https://script.google.com/macros/s/AKfycbwlFi2BNXtVL5G1qqK3rTHXYI3pzB4ukTrKfqhj729xVXgiyPf9-Xz1cqYsE6PrwfDv/exec";
 
 export function setCustomGasUrl(url) {
   if (url) {

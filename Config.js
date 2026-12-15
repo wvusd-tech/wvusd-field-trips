@@ -3,11 +3,11 @@
  * Configuration & Constants
  */
 
-var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwWP8YfJoAAnsNRafPl1mrwe02-YOtSOlateBqPxYXqsDGpGo-R6CtoVUH4oyynfCdn/exec";
+var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwlFi2BNXtVL5G1qqK3rTHXYI3pzB4ukTrKfqhj729xVXgiyPf9-Xz1cqYsE6PrwfDv/exec";
 
 var CONFIG = {
   // Google Apps Script Web App Deployment URL
-  WEB_APP_URL: "https://script.google.com/macros/s/AKfycbwWP8YfJoAAnsNRafPl1mrwe02-YOtSOlateBqPxYXqsDGpGo-R6CtoVUH4oyynfCdn/exec",
+  WEB_APP_URL: "https://script.google.com/macros/s/AKfycbwlFi2BNXtVL5G1qqK3rTHXYI3pzB4ukTrKfqhj729xVXgiyPf9-Xz1cqYsE6PrwfDv/exec",
 
   // Google Sheet IDs
   MASTER_SHEET_ID: "1pgMvIwsmB2I9-gN3OOqC2MavmRQ745gTeGOLXwQiJRY",
