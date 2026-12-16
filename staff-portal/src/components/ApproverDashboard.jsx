@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Clock, XCircle, AlertCircle, Eye, Shield, Check, Filter, Search, RefreshCw } from 'lucide-react';
 import TripDetailDrawer from './TripDetailDrawer';
 import { getSchoolLogo, DISTRICT_SHIELD_LOGO } from '../constants/schoolLogos';
-import { formatStageName } from '../api';
+import { formatStageName, formatDate, formatTime } from '../api';
 
 export default function ApproverDashboard({ trips = [], loading, onRefresh, onProcessApproval, currentUser }) {
   const [filterMode, setFilterMode] = useState('actionable'); // Default landing: 'actionable' | 'pending' | 'all'
@@ -208,8 +208,8 @@ export default function ApproverDashboard({ trips = [], loading, onRefresh, onPr
 
                       {/* Dates Column */}
                       <td className="px-4 py-4 whitespace-nowrap">
-                        <div className="font-semibold text-slate-900">{t.Departure_Date}</div>
-                        <div className="text-[11px] text-slate-500">{t.Departure_Time} ({t.Transportation_Type})</div>
+                        <div className="font-semibold text-slate-900">{formatDate(t.Departure_Date)}</div>
+                        <div className="text-[11px] text-slate-500">{formatTime(t.Departure_Time)} ({t.Transportation_Type})</div>
                       </td>
 
                       {/* 7-Stage Visual Pipeline Tracker Column (Modeled on HR Onboarding Portal) */}

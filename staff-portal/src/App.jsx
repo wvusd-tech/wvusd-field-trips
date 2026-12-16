@@ -1,10 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Navbar from './components/Navbar';
 import LoginGate from './components/LoginGate';
 import TeacherDashboard from './components/TeacherDashboard';
 import ApproverDashboard from './components/ApproverDashboard';
 import OpsDashboard from './components/OpsDashboard';
 import { api, isSuperAdminEmail } from './api';
+
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+
+function isJwtExpired(token) {
+  if (!token || token.startsWith('DEV_MOCK_') || !token.includes('.')) return false;
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (payload.exp && Date.now() >= payload.exp * 1000) {
+      return true;
+    }
+  } catch (e) {
+    return false;
+  }
+  return false;
+}
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -17,14 +34,41 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
 
-  // Check stored session login
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 4000);
+  }, []);
+
+  const clearSession = useCallback((reasonMessage = "Signed out successfully.", toastType = 'success') => {
+    localStorage.removeItem('wvusd_id_token');
+    localStorage.removeItem('wvusd_user');
+    localStorage.removeItem('wvusd_last_activity');
+    setUser(null);
+    setIdToken(null);
+    setMyTrips([]);
+    setApproverTrips([]);
+    setOpsTrips([]);
+    setActiveTab('teacher');
+    if (reasonMessage) {
+      showToast(reasonMessage, toastType);
+    }
+  }, [showToast]);
+
+  // Check stored session login on mount
   useEffect(() => {
     const savedToken = localStorage.getItem('wvusd_id_token');
     const savedUser = localStorage.getItem('wvusd_user');
+    const lastActivity = parseInt(localStorage.getItem('wvusd_last_activity') || '0', 10);
 
     if (savedToken && savedUser) {
+      const inactiveTooLong = lastActivity > 0 && (Date.now() - lastActivity > INACTIVITY_TIMEOUT_MS);
+      if (inactiveTooLong || isJwtExpired(savedToken)) {
+        clearSession("Your session expired due to inactivity. Please sign in again.", 'error');
+        return;
+      }
       try {
         const parsed = JSON.parse(savedUser);
+        localStorage.setItem('wvusd_last_activity', String(Date.now()));
         setUser(parsed);
         setIdToken(savedToken);
         if (parsed.roles?.isApprover) {
@@ -34,7 +78,7 @@ export default function App() {
         localStorage.removeItem('wvusd_user');
       }
     }
-  }, []);
+  }, [clearSession]);
 
   // Fetch trips when logged in
   useEffect(() => {
@@ -42,11 +86,6 @@ export default function App() {
       loadData();
     }
   }, [user, idToken]);
-
-  const showToast = (message, type = 'success') => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 4000);
-  };
 
   const loadData = async () => {
     setLoading(true);
@@ -79,8 +118,62 @@ export default function App() {
     }
   };
 
+  const lastRefreshRef = useRef(0);
+
+  // Listen for session expiration & 30-minute inactivity timeout
+  useEffect(() => {
+    const onSessionExpired = () => {
+      clearSession("Session expired. Please sign in again.", 'error');
+    };
+    window.addEventListener('wvusd-session-expired', onSessionExpired);
+
+    if (!user || !idToken) {
+      return () => window.removeEventListener('wvusd-session-expired', onSessionExpired);
+    }
+
+    const touchActivity = () => {
+      localStorage.setItem('wvusd_last_activity', String(Date.now()));
+    };
+
+    const activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    activityEvents.forEach(evt => window.addEventListener(evt, touchActivity, { passive: true }));
+    touchActivity();
+
+    const interval = setInterval(() => {
+      const last = parseInt(localStorage.getItem('wvusd_last_activity') || '0', 10);
+      if ((last > 0 && Date.now() - last > INACTIVITY_TIMEOUT_MS) || isJwtExpired(idToken)) {
+        clearSession("Signed out after 30 minutes of inactivity. Please sign in again.", 'error');
+      }
+    }, 30000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        const last = parseInt(localStorage.getItem('wvusd_last_activity') || '0', 10);
+        if ((last > 0 && Date.now() - last > INACTIVITY_TIMEOUT_MS) || isJwtExpired(idToken)) {
+          clearSession("Signed out after 30 minutes of inactivity. Please sign in again.", 'error');
+          return;
+        }
+        touchActivity();
+        // Refresh data if returning after > 60 seconds
+        if (Date.now() - lastRefreshRef.current > 60000) {
+          lastRefreshRef.current = Date.now();
+          loadData();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.removeEventListener('wvusd-session-expired', onSessionExpired);
+      activityEvents.forEach(evt => window.removeEventListener(evt, touchActivity));
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      clearInterval(interval);
+    };
+  }, [user, idToken, clearSession]);
+
   const handleLoginSuccess = async (token, directUser = null) => {
     localStorage.setItem('wvusd_id_token', token);
+    localStorage.setItem('wvusd_last_activity', String(Date.now()));
     setIdToken(token);
 
     if (directUser) {
@@ -104,13 +197,7 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    localStorage.removeItem('wvusd_id_token');
-    localStorage.removeItem('wvusd_user');
-    setUser(null);
-    setIdToken(null);
-    setMyTrips([]);
-    setApproverTrips([]);
-    showToast("Signed out successfully.");
+    clearSession("Signed out successfully.");
   };
 
   const handleCreateTrip = async (formData) => {

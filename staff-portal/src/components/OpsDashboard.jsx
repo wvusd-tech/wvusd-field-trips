@@ -5,7 +5,7 @@ import {
   ExternalLink, Sparkles, UserCheck, Mail, Users, ArrowRightLeft, X, RefreshCw
 } from 'lucide-react';
 import { DISTRICT_SHIELD_LOGO, getSchoolLogo, SCHOOL_LOGOS, SITE_ADDRESSES } from '../constants/schoolLogos';
-import { api, formatStageName } from '../api';
+import { api, formatStageName, formatDate, formatTime } from '../api';
 
 export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwitchView }) {
   // Navigation: 'list' | 'detail'
@@ -482,7 +482,7 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
 
                         {/* Dep. Date */}
                         <td className="px-2.5 py-2.5 font-medium text-slate-600 text-xs whitespace-nowrap">
-                          {t.depDate || '-'}
+                          {formatDate(t.depDate) || '-'}
                         </td>
 
                         {/* Notes Snippet */}
@@ -679,7 +679,7 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                   <input 
                     type="text" 
                     readOnly 
-                    value={currentTrip.submissionDate || '-'} 
+                    value={formatDate(currentTrip.submissionDate) || '-'} 
                     className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800 font-mono"
                   />
                 </div>
@@ -783,7 +783,7 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                     <input 
                       type="text" 
                       readOnly 
-                      value={currentTrip.depDate} 
+                      value={formatDate(currentTrip.depDate) || '-'} 
                       className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800"
                     />
                   </div>
@@ -792,7 +792,7 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                     <input 
                       type="text" 
                       readOnly 
-                      value={currentTrip.depTime || '08:00 AM'} 
+                      value={formatTime(currentTrip.depTime) || '8:00 AM'} 
                       className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800"
                     />
                   </div>
@@ -804,7 +804,7 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                     <input 
                       type="text" 
                       readOnly 
-                      value={currentTrip.retDate || currentTrip.depDate} 
+                      value={formatDate(currentTrip.retDate || currentTrip.depDate) || '-'} 
                       className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800"
                     />
                   </div>
@@ -813,7 +813,7 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                     <input 
                       type="text" 
                       readOnly 
-                      value={currentTrip.retTime || '03:00 PM'} 
+                      value={formatTime(currentTrip.retTime) || '3:00 PM'} 
                       className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800"
                     />
                   </div>

@@ -1,14 +1,28 @@
 import React, { useState } from 'react';
-import { X, CheckCircle, XCircle, AlertCircle, Clock, Send, FileText, ChevronRight, MessageSquare, Shield } from 'lucide-react';
-import { formatStageName } from '../api';
+import { X, CheckCircle, XCircle, AlertCircle, Clock, Send, FileText, ChevronRight, MessageSquare, Shield, Loader2, Bus } from 'lucide-react';
+import { formatStageName, formatDate, formatTime } from '../api';
 
 export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSubmit }) {
   if (!isOpen || !tripData) return null;
 
   const [commentText, setCommentText] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState(null); // 'Approve' | 'Decline' | 'Request Changes' | null
+  const submitting = submittingAction !== null;
 
   const { trip, logs = [], pipeline = [], canAct = false } = tripData;
+
+  let transportDetails = {};
+  if (trip.Transport_Details_JSON) {
+    if (typeof trip.Transport_Details_JSON === 'object') {
+      transportDetails = trip.Transport_Details_JSON;
+    } else {
+      try {
+        transportDetails = JSON.parse(trip.Transport_Details_JSON);
+      } catch (e) {
+        transportDetails = {};
+      }
+    }
+  }
 
   const studentCount = parseInt(trip.Student_Count, 10) || 0;
   const staffCount = parseInt(trip.Teacher_Count, 10) || 0;
@@ -25,7 +39,7 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
       alert("Please provide comments explaining what changes the teacher needs to make.");
       return;
     }
-    setSubmitting(true);
+    setSubmittingAction(decision);
     try {
       await onActionSubmit(trip.Request_ID, decision, commentText);
       setCommentText('');
@@ -33,7 +47,7 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
     } catch (e) {
       alert("Error submitting action: " + e.message);
     } finally {
-      setSubmitting(false);
+      setSubmittingAction(null);
     }
   };
 
@@ -143,13 +157,13 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-bold">Departure</span>
-              <strong className="text-slate-900">{trip.Departure_Date}</strong>
-              <div className="text-[11px] text-slate-500">{trip.Departure_Time}</div>
+              <strong className="text-slate-900">{formatDate(trip.Departure_Date)}</strong>
+              <div className="text-[11px] text-slate-500">{formatTime(trip.Departure_Time)}</div>
             </div>
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-bold">Return</span>
-              <strong className="text-slate-900">{trip.Return_Date}</strong>
-              <div className="text-[11px] text-slate-500">{trip.Return_Time}</div>
+              <strong className="text-slate-900">{formatDate(trip.Return_Date)}</strong>
+              <div className="text-[11px] text-slate-500">{formatTime(trip.Return_Time)}</div>
             </div>
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-bold">Students</span>
@@ -159,7 +173,124 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-bold">Transportation</span>
               <strong className="text-slate-900">{trip.Transportation_Type}</strong>
+              {(transportDetails.schoolBusTF || transportDetails.charterTF || transportDetails.rentalTF || transportDetails.flightBusTF || transportDetails.trainBusTF) && (
+                <div className="text-[11px] font-mono font-bold text-blue-900 mt-0.5">
+                  TF#: {transportDetails.schoolBusTF || transportDetails.charterTF || transportDetails.rentalTF || transportDetails.flightBusTF || transportDetails.trainBusTF}
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Step 3: Transportation Arrangements Details */}
+          <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-blue-950 uppercase tracking-wider text-[11px] flex items-center space-x-1.5">
+                <Bus className="w-4 h-4 text-blue-900" />
+                <span>Transportation Arrangements</span>
+              </span>
+              <span className="px-2 py-0.5 bg-white border border-blue-200 rounded text-[11px] font-bold text-blue-900">
+                {trip.Transportation_Type || 'Not Specified'}
+              </span>
+            </div>
+
+            {trip.Transportation_Type === 'School Bus' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">School Bus TF Number(s)</span>
+                  <span className="font-mono font-bold text-slate-900">{transportDetails.schoolBusTF || 'None entered'}</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Special Equipment Requested</span>
+                  <span className="font-semibold text-slate-800">
+                    {[
+                      transportDetails.boosterSeat && 'Booster Seat',
+                      transportDetails.safetyVest && 'Safety Vest/Harness',
+                      transportDetails.wheelchairBus && 'Wheelchair Lift'
+                    ].filter(Boolean).join(', ') || 'None'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {trip.Transportation_Type === 'Charter Bus' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Contacted WVUSD Transportation?</span>
+                  <span className="font-semibold text-slate-900">{transportDetails.charterContacted || 'Not specified'}</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Charter Bus TF Number(s)</span>
+                  <span className="font-mono font-bold text-slate-900">{transportDetails.charterTF || 'None entered'}</span>
+                </div>
+              </div>
+            )}
+
+            {trip.Transportation_Type === 'Rental Vehicle' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Rental TF Number</span>
+                  <span className="font-mono font-bold text-slate-900">{transportDetails.rentalTF || 'None entered'}</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Approved Staff Drivers</span>
+                  <span className="font-semibold text-slate-900">{transportDetails.rentalDrivers || 'None entered'}</span>
+                </div>
+              </div>
+            )}
+
+            {trip.Transportation_Type === 'Flight' && (
+              <div className="space-y-2 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Flight Number & Airline</span>
+                    <span className="font-semibold text-slate-900">{transportDetails.flightDetails || 'None entered'}</span>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Airport Shuttle Bus TF#</span>
+                    <span className="font-mono font-bold text-slate-900">{transportDetails.flightBusTF || 'N/A'}</span>
+                  </div>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Ground Transport Plan</span>
+                  <span className="text-slate-800">{transportDetails.flightGroundTransport || 'None entered'}</span>
+                  {transportDetails.noCarpoolAirportAck && (
+                    <span className="block text-[10px] text-emerald-700 font-semibold mt-1">✓ Certified: No private carpooling to/from airport</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {trip.Transportation_Type === 'Train' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Train Route & Station Details</span>
+                  <span className="font-semibold text-slate-900">{transportDetails.trainInfo || 'None entered'}</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Station Bus TF#</span>
+                  <span className="font-mono font-bold text-slate-900">{transportDetails.trainBusTF || 'N/A'}</span>
+                </div>
+              </div>
+            )}
+
+            {trip.Transportation_Type === 'Other' && (
+              <div className="bg-white p-2.5 rounded-lg border border-blue-100 space-y-1 pt-2">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Selected Modes</span>
+                <span className="font-semibold text-slate-900">
+                  {[
+                    transportDetails.walking && 'Walking Trip',
+                    transportDetails.publicTransit && 'Public Transit',
+                    transportDetails.staffCarpool && 'District Staff Carpool',
+                    transportDetails.parentDriveOwnOnly && 'Parent Drives Own Child Only'
+                  ].filter(Boolean).join(', ') || 'Other'}
+                </span>
+                {transportDetails.staffDriversList && (
+                  <div className="text-[11px] text-slate-600">
+                    <strong>Approved Staff Drivers:</strong> {transportDetails.staffDriversList}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Details Section */}
@@ -232,7 +363,7 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
                   <div key={log.logId} className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
                     <div className="flex justify-between items-center text-[10px] text-slate-500">
                       <span><strong className="text-slate-800">{formatStageName(log.actorRole)}</strong> ({log.actorEmail})</span>
-                      <span>{new Date(log.timestamp).toLocaleDateString()} {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span>{formatDate(log.timestamp)} {formatTime(log.timestamp)}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
@@ -280,28 +411,34 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
                 type="button"
                 onClick={() => handleAction('Request Changes')}
                 disabled={submitting}
-                className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg text-xs font-bold transition shadow-xs"
+                className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 rounded-lg text-xs font-bold transition shadow-xs flex items-center space-x-1.5"
               >
-                Request Changes / Comment
+                {submittingAction === 'Request Changes' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{submittingAction === 'Request Changes' ? 'Sending...' : 'Request Changes / Comment'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleAction('Decline')}
                 disabled={submitting}
-                className="px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold transition shadow-xs"
+                className="px-3.5 py-2 bg-red-600 hover:bg-red-500 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-xs font-bold transition shadow-xs flex items-center space-x-1.5"
               >
-                Decline Trip
+                {submittingAction === 'Decline' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{submittingAction === 'Decline' ? 'Declining...' : 'Decline Trip'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleAction('Approve')}
                 disabled={submitting}
-                className="px-5 py-2 bg-green-700 hover:bg-green-600 text-white rounded-lg text-xs font-bold transition shadow-md flex items-center space-x-1"
+                className="px-5 py-2 bg-green-700 hover:bg-green-600 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-xs font-bold transition shadow-md flex items-center space-x-1.5"
               >
-                <CheckCircle className="w-4 h-4 mr-1" />
-                <span>Approve Step</span>
+                {submittingAction === 'Approve' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle className="w-4 h-4" />
+                )}
+                <span>{submittingAction === 'Approve' ? 'Approving...' : 'Approve Step'}</span>
               </button>
             </div>
           </div>

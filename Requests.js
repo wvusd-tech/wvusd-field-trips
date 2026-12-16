@@ -28,6 +28,9 @@ function mapRowToObject(headers, row) {
   for (var i = 0; i < headers.length; i++) {
     obj[headers[i]] = row[i];
   }
+  if (obj.Locked_Boolean !== undefined) {
+    obj.Locked_Boolean = (obj.Locked_Boolean === true || String(obj.Locked_Boolean).toUpperCase() === "TRUE");
+  }
   return obj;
 }
 
@@ -316,7 +319,7 @@ function getMyFieldTrips(userEmailOverride) {
   var sheet = ss.getSheetByName(CONFIG.TABS.REQUESTS);
   if (!sheet) return [];
 
-  var data = sheet.getDataRange().getValues();
+  var data = sheet.getDataRange().getDisplayValues();
   if (data.length <= 1) return [];
 
   var headers = data[0];
@@ -360,7 +363,7 @@ function getApproverTrips(userEmailOverride) {
   var sheet = ss.getSheetByName(CONFIG.TABS.REQUESTS);
   if (!sheet) return [];
 
-  var data = sheet.getDataRange().getValues();
+  var data = sheet.getDataRange().getDisplayValues();
   if (data.length <= 1) return [];
 
   var headers = data[0];
@@ -435,7 +438,7 @@ function getPendingApprovalsForUser(userEmailOverride) {
   var sheet = ss.getSheetByName(CONFIG.TABS.REQUESTS);
   if (!sheet) return [];
 
-  var data = sheet.getDataRange().getValues();
+  var data = sheet.getDataRange().getDisplayValues();
   if (data.length <= 1) return [];
 
   var headers = data[0];
@@ -468,7 +471,7 @@ function getTripDetails(requestId, userEmailOverride) {
   var sheet = ss.getSheetByName(CONFIG.TABS.REQUESTS);
   if (!sheet) throw new Error("Requests sheet not found");
 
-  var data = sheet.getDataRange().getValues();
+  var data = sheet.getDataRange().getDisplayValues();
   var headers = data[0];
 
   var trip = null;

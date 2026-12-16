@@ -3,7 +3,7 @@ import { Plus, Users, Copy, Check, Edit3, Eye, Calendar, MapPin, Bus, AlertCircl
 import RosterModal from './RosterModal';
 import NewTripModal from './NewTripModal';
 import TripDetailDrawer from './TripDetailDrawer';
-import { api, GAS_API_URL, formatStageName } from '../api';
+import { api, GAS_API_URL, formatStageName, formatDate, formatTime } from '../api';
 import { getSchoolLogo, DISTRICT_SHIELD_LOGO } from '../constants/schoolLogos';
 
 export default function TeacherDashboard({ trips = [], loading, onRefresh, onCreateTrip, onUpdateTrip, currentUser }) {
@@ -172,7 +172,7 @@ export default function TeacherDashboard({ trips = [], loading, onRefresh, onCre
                         <span>•</span>
                         <span>{t.Group_Name}</span>
                         <span>•</span>
-                        <span>Depart: {t.Departure_Date} ({t.Departure_Time})</span>
+                        <span>Depart: {formatDate(t.Departure_Date)} ({formatTime(t.Departure_Time)})</span>
                         <span>•</span>
                         <span>{t.Student_Count} Students ({t.Grades})</span>
                         {(() => {

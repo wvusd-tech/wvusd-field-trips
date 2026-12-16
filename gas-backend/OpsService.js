@@ -12,7 +12,7 @@ function getOpsTrips(userEmailOverride) {
   var reqSheet = masterSS.getSheetByName(CONFIG.TABS.REQUESTS);
   if (!reqSheet) return [];
 
-  var reqData = reqSheet.getDataRange().getValues();
+  var reqData = reqSheet.getDataRange().getDisplayValues();
   if (reqData.length <= 1) return [];
 
   var headers = reqData[0];
@@ -52,7 +52,7 @@ function getOpsTrips(userEmailOverride) {
     var rawTripType = (trip.Trip_Type || "").toLowerCase();
     var tripType = rawTripType.replace(/-/g, " ");
     var isOvernight = tripType.indexOf("overnight") > -1 || 
-                      (trip.Departure_Date && trip.Return_Date && trip.Departure_Date !== trip.Return_Date);
+                      (trip.Departure_Date && trip.Return_Date && String(trip.Departure_Date).trim() !== String(trip.Return_Date).trim());
     var isMoreThan50 = tripType.indexOf("greater than 50") > -1 || 
                        tripType.indexOf("more than 50") > -1;
 

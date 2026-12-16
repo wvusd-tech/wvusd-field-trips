@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Utensils, CheckCircle, AlertCircle, Clock, Send, ShieldCheck, FileText, Check } from 'lucide-react';
-import { api } from '../api';
+import { api, formatDate } from '../api';
 
 export default function MealRequestModal({ isOpen, onClose, trip, rosterData, onSubmitted }) {
   if (!isOpen || !trip) return null;
@@ -156,7 +156,7 @@ export default function MealRequestModal({ isOpen, onClose, trip, rosterData, on
             </div>
             <div>
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Field Trip Date (Q5)</span>
-              <strong className="text-slate-900 text-sm">{trip.Departure_Date}</strong>
+              <strong className="text-slate-900 text-sm">{formatDate(trip.Departure_Date)}</strong>
             </div>
             <div>
               <span className="text-[10px] uppercase font-bold text-slate-400 block">Teacher / Group (Q3)</span>

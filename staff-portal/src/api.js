@@ -43,11 +43,27 @@ async function callGasApi(action, payload = {}, idToken = null) {
 
     const json = await response.json();
     if (!json.success) {
-      throw new Error(json.error || 'Server reported failure');
+      const errMsg = json.error || 'Server reported failure';
+      const lowerErr = errMsg.toLowerCase();
+      if (
+        lowerErr.includes('token verification failed') ||
+        lowerErr.includes('authentication required') ||
+        lowerErr.includes('invalid value') ||
+        lowerErr.includes('expired')
+      ) {
+        window.dispatchEvent(new CustomEvent('wvusd-session-expired', { detail: errMsg }));
+        const authErr = new Error(errMsg);
+        authErr.isAuthError = true;
+        throw authErr;
+      }
+      throw new Error(errMsg);
     }
 
     return json.data;
   } catch (err) {
+    if (err.isAuthError) {
+      throw err;
+    }
     console.warn(`[GAS API] Remote call for '${action}' failed (${err.message}). Using local client state fallback.`);
     return handleLocalFallback(action, requestBody);
   }
@@ -1235,6 +1251,89 @@ export function formatStageName(stage) {
   if (!stage) return '';
   if (stage === 'HR Personnel' || stage === 'HR') return 'Risk Management';
   return stage;
+}
+
+/**
+ * Format date string or ISO timestamp to MM/DD/YYYY
+ */
+export function formatDate(val) {
+  if (!val) return '';
+  const str = String(val).trim();
+  if (!str || str === '-') return str;
+
+  // Match YYYY-MM-DD directly (avoids UTC off-by-one shift)
+  const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/);
+  if (ymdMatch) {
+    // If full ISO timestamp with T and Z, convert in local time if needed, else use Y/M/D
+    if (str.includes('T')) {
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${mm}/${dd}/${yyyy}`;
+      }
+    }
+    const yyyy = ymdMatch[1];
+    const mm = ymdMatch[2].padStart(2, '0');
+    const dd = ymdMatch[3].padStart(2, '0');
+    return `${mm}/${dd}/${yyyy}`;
+  }
+
+  // Match M/D/YYYY
+  const mdyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (mdyMatch) {
+    return `${mdyMatch[1].padStart(2, '0')}/${mdyMatch[2].padStart(2, '0')}/${mdyMatch[3]}`;
+  }
+
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+    const dd = String(parsed.getDate()).padStart(2, '0');
+    const yyyy = parsed.getFullYear();
+    return `${mm}/${dd}/${yyyy}`;
+  }
+
+  return str;
+}
+
+/**
+ * Format time string (HH:MM, 1899 ISO string, or AM/PM) to 12-hour h:mm AM/PM
+ */
+export function formatTime(val) {
+  if (!val) return '';
+  const str = String(val).trim();
+  if (!str || str === '-') return str;
+
+  // Match ISO timestamp (e.g. 1899-12-30T17:00:00.000Z)
+  if (str.includes('T') && (str.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(str))) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    }
+  }
+
+  // Already has AM/PM
+  const ampmMatch = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+  if (ampmMatch) {
+    const hr = parseInt(ampmMatch[1], 10);
+    const min = ampmMatch[2];
+    const period = ampmMatch[3].toUpperCase();
+    return `${hr}:${min} ${period}`;
+  }
+
+  // Match 24-hour HH:MM or H:MM(:SS)
+  const hmsMatch = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (hmsMatch) {
+    let hr = parseInt(hmsMatch[1], 10);
+    const min = hmsMatch[2];
+    const period = hr >= 12 ? 'PM' : 'AM';
+    hr = hr % 12;
+    if (hr === 0) hr = 12;
+    return `${hr}:${min} ${period}`;
+  }
+
+  return str;
 }
 
 // Client API Methods

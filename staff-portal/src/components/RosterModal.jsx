@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Download, Copy, Check, Users, Utensils, AlertCircle, ExternalLink, ShieldCheck } from 'lucide-react';
-import { api, GAS_API_URL } from '../api';
+import { api, GAS_API_URL, formatDate } from '../api';
 import MealRequestModal from './MealRequestModal';
 
 export default function RosterModal({ isOpen, onClose, trip }) {
@@ -91,7 +91,7 @@ export default function RosterModal({ isOpen, onClose, trip }) {
           <div>
             <span className="text-xs uppercase font-bold tracking-widest text-blue-200">Student Roster & Clearance</span>
             <h2 className="text-xl font-bold">{trip.Destination} ({trip.Request_ID})</h2>
-            <p className="text-xs text-blue-200 mt-0.5">{trip.Site} • {trip.Group_Name} • {trip.Departure_Date}</p>
+            <p className="text-xs text-blue-200 mt-0.5">{trip.Site} • {trip.Group_Name} • {formatDate(trip.Departure_Date)}</p>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg text-blue-200 hover:text-white hover:bg-blue-800 transition">
             <X className="w-6 h-6" />
