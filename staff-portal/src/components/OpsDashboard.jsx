@@ -749,7 +749,8 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                   const cleanType = rawType.replace(/-/g, ' ');
                   const isOutOfState = cleanType.includes('out of state') || cleanType.includes('out of country') || rawType.includes('out-of-state');
                   const isApproval = Boolean(currentTrip.requiresBoardApproval || isOutOfState);
-                  const isNotification = (!isApproval) && Boolean(currentTrip.requiresBoardNotification || currentTrip.isOvernight || currentTrip.isMoreThan50Miles || cleanType.includes('overnight') || cleanType.includes('50 miles'));
+                  const isMoreThan50 = cleanType.includes('more than 50') || cleanType.includes('greater than 50') || cleanType.includes('over 50');
+                  const isNotification = (!isApproval) && Boolean(currentTrip.requiresBoardNotification || currentTrip.isOvernight || currentTrip.isMoreThan50Miles || cleanType.includes('overnight') || isMoreThan50);
 
                   if (isApproval) {
                     return (

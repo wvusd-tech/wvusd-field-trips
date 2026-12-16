@@ -102,7 +102,7 @@ function createFieldTripRequest(formData, requesterEmailOverride) {
       Female_Volunteers: formData.Female_Volunteers || 0,
       Male_Volunteers: formData.Male_Volunteers || 0,
       Cleared_Volunteers: formData.Cleared_Volunteers || "",
-      Board_Approval_Ack: formData.Board_Approval_Ack ? "Yes" : "No",
+      Board_Approval_Ack: (formData.Board_Approval_Ack === true || formData.Board_Approval_Ack === "Yes") ? "Yes" : "No",
       Transportation_Type: formData.Transportation_Type || "",
       Transport_Details_JSON: typeof formData.Transport_Details_JSON === 'object' ? JSON.stringify(formData.Transport_Details_JSON) : (formData.Transport_Details_JSON || ""),
       Activity_Description: formData.Activity_Description || "",
@@ -118,7 +118,7 @@ function createFieldTripRequest(formData, requesterEmailOverride) {
       Chaperone_Ratio: formData.Chaperone_Ratio || "",
       Ratio_Compliant: formData.Ratio_Compliant || "",
       Ratio_Acknowledged: formData.Ratio_Acknowledged || "",
-      Restart_Ack: formData.Restart_Ack ? "Yes" : "No",
+      Restart_Ack: (formData.Restart_Ack === true || formData.Restart_Ack === "Yes") ? "Yes" : "No",
       Last_Updated: nowTimestamp,
       Locked_Boolean: false
     };

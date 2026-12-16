@@ -64,7 +64,7 @@ function getOpsTrips(userEmailOverride) {
     var requiresBoardApproval = isOutOfState;
 
     // Overnight in California or any field trip over 50 miles require Board Notification (Blue Badge)
-    var requiresBoardNotification = (!isOutOfState) && (isOvernight || isMoreThan50 || trip.Board_Approval_Ack === "Yes");
+    var requiresBoardNotification = (!isOutOfState) && (isOvernight || isMoreThan50);
 
     // Calculate mileage via Google Maps between school site and destination address
     var mileage = "";
