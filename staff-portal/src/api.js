@@ -743,11 +743,11 @@ function handleLocalFallback(action, payload) {
       const rawTripType = (t.Trip_Type || '').toLowerCase();
       const tripType = rawTripType.replace(/-/g, ' ');
       const isOvernight = tripType.includes('overnight') || (t.Departure_Date && t.Return_Date && t.Departure_Date !== t.Return_Date);
-      const isMoreThan50 = tripType.includes('greater than 50') || tripType.includes('50 miles');
+      const isMoreThan50 = tripType.includes('greater than 50') || tripType.includes('more than 50') || tripType.includes('over 50');
       const isOutOfState = tripType.includes('out of state') || tripType.includes('out of country') || rawTripType.includes('out-of-state');
 
       const requiresBoardApproval = isOutOfState;
-      const requiresBoardNotification = (!isOutOfState) && (isOvernight || isMoreThan50 || t.Board_Approval_Ack === 'Yes');
+      const requiresBoardNotification = (!isOutOfState) && (isOvernight || isMoreThan50);
 
       let bucket = 'Pending';
       if (t.Status === 'Approved (Complete)' || notes.isCompleted) bucket = 'Complete';

@@ -76,7 +76,8 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
 
       // 2. More than 50 Miles
       if (filter50Miles) {
-        const isOver50 = t.isMoreThan50Miles || (t.typeOfTrip || '').toLowerCase().includes('50 miles');
+        const cleanType = (t.typeOfTrip || '').toLowerCase().replace(/-/g, ' ');
+        const isOver50 = t.isMoreThan50Miles || cleanType.includes('more than 50') || cleanType.includes('greater than 50') || cleanType.includes('over 50');
         if (!isOver50) return false;
       }
 
@@ -380,7 +381,8 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                     const cleanType = rawType.replace(/-/g, ' ');
                     const isOutOfState = cleanType.includes('out of state') || cleanType.includes('out of country') || rawType.includes('out-of-state');
                     const isApproval = Boolean(t.requiresBoardApproval || isOutOfState);
-                    const isNotification = (!isApproval) && Boolean(t.requiresBoardNotification || t.isOvernight || t.isMoreThan50Miles || cleanType.includes('overnight') || cleanType.includes('50 miles'));
+                    const isMoreThan50 = cleanType.includes('more than 50') || cleanType.includes('greater than 50') || cleanType.includes('over 50');
+                    const isNotification = (!isApproval) && Boolean(t.requiresBoardNotification || t.isOvernight || t.isMoreThan50Miles || cleanType.includes('overnight') || isMoreThan50);
 
                     return (
                       <tr key={t.requestNum} className="hover:bg-slate-50/80 transition">
