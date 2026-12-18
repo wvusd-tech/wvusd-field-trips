@@ -37,6 +37,13 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
   const [reassigning, setReassigning] = useState(false);
   const [reassignMsg, setReassignMsg] = useState(null);
 
+  // Reassign Original Requester Modal state
+  const [showRequesterModal, setShowRequesterModal] = useState(false);
+  const [newRequesterEmail, setNewRequesterEmail] = useState('');
+  const [requesterReason, setRequesterReason] = useState('');
+  const [reassigningRequester, setReassigningRequester] = useState(false);
+  const [requesterMsg, setRequesterMsg] = useState(null);
+
   // Selected trip for detail view
   const currentTrip = useMemo(() => {
     if (!selectedReqId) return trips[0] || null;
@@ -173,6 +180,48 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
       setReassignMsg({ type: 'error', text: err.message || 'Failed to reassign approver' });
     } finally {
       setReassigning(false);
+    }
+  };
+
+  // Open Reassign Requester Modal
+  const handleOpenReassignRequester = () => {
+    if (!currentTrip) return;
+    setNewRequesterEmail('');
+    setRequesterReason('');
+    setRequesterMsg(null);
+    setShowRequesterModal(true);
+  };
+
+  const handleSaveReassignRequester = async (e) => {
+    e.preventDefault();
+    if (!currentTrip) return;
+    if (!newRequesterEmail.trim() || !newRequesterEmail.toLowerCase().includes('@wvusd.org')) {
+      setRequesterMsg({ type: 'error', text: 'Please enter a valid @wvusd.org email address.' });
+      return;
+    }
+
+    setReassigningRequester(true);
+    setRequesterMsg(null);
+    try {
+      const cleanEmail = newRequesterEmail.trim().toLowerCase();
+      await api.reassignRequester(
+        currentTrip.requestNum,
+        cleanEmail,
+        requesterReason.trim()
+      );
+      setRequesterMsg({ type: 'success', text: `Original requester reassigned to ${cleanEmail}. Notification email sent.` });
+      currentTrip.requesterEmail = cleanEmail;
+
+      if (onRefresh) {
+        await onRefresh();
+      }
+      setTimeout(() => {
+        setShowRequesterModal(false);
+      }, 1500);
+    } catch (err) {
+      setRequesterMsg({ type: 'error', text: err.message || 'Failed to reassign requester' });
+    } finally {
+      setReassigningRequester(false);
     }
   };
 
@@ -664,6 +713,28 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                   />
                 </div>
 
+                {/* Original Requester Email (with Reassign) */}
+                <div>
+                  <div className="flex items-center justify-between mb-0.5">
+                    <label className="text-slate-500 font-semibold block">Requester Email:</label>
+                    <button
+                      type="button"
+                      onClick={handleOpenReassignRequester}
+                      className="text-[10px] font-bold text-blue-700 hover:text-blue-900 flex items-center space-x-1 hover:underline cursor-pointer"
+                      title="Reassign original requester email (e.g. teacher is unavailable / on leave)"
+                    >
+                      <UserCheck className="w-3 h-3 text-blue-600 inline" />
+                      <span>Reassign</span>
+                    </button>
+                  </div>
+                  <input 
+                    type="text" 
+                    readOnly 
+                    value={currentTrip.requesterEmail || '-'} 
+                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800 font-mono text-xs"
+                  />
+                </div>
+
                 {/* Group / Organization */}
                 <div>
                   <label className="text-slate-500 font-semibold block mb-0.5">Group / Organization:</label>
@@ -1067,6 +1138,126 @@ export default function OpsDashboard({ trips = [], onRefresh, currentUser, onSwi
                     <>
                       <UserCheck className="w-4 h-4" />
                       <span>Confirm & Notify Approver</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* REASSIGN ORIGINAL REQUESTER MODAL */}
+      {/* =================================================================== */}
+      {showRequesterModal && currentTrip && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+            {/* Modal Header */}
+            <div className="bg-blue-900 text-white px-5 py-4 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <UserCheck className="w-5 h-5 text-amber-400" />
+                <div>
+                  <h3 className="font-bold text-base leading-tight">Reassign Original Requester</h3>
+                  <p className="text-[11px] text-blue-200">
+                    Transfer trip ownership & edit access to another @wvusd.org teacher
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowRequesterModal(false)}
+                className="text-blue-200 hover:text-white p-1 rounded-lg hover:bg-blue-800 transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveReassignRequester} className="p-5 space-y-4">
+              {/* Trip Reference Summary */}
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs flex justify-between items-center">
+                <div>
+                  <span className="font-mono font-bold text-blue-900 block">{currentTrip.requestNum}</span>
+                  <strong className="text-slate-900 text-sm">{currentTrip.destination}</strong>
+                </div>
+                <div className="text-right">
+                  <span className="text-slate-400 text-[10px] font-bold uppercase block">Teacher in Charge</span>
+                  <span className="font-semibold text-slate-800">{currentTrip.teacherInCharge}</span>
+                </div>
+              </div>
+
+              {/* Current Requester Email */}
+              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Current Requester Email:</span>
+                <span className="font-mono text-slate-800 font-semibold">{currentTrip.requesterEmail || 'Unknown'}</span>
+              </div>
+
+              {/* New Requester Email Input */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  New Requester Email Address (<span className="text-blue-600 font-mono">@wvusd.org</span>):
+                </label>
+                <div className="relative">
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. substitute_teacher@wvusd.org"
+                    value={newRequesterEmail}
+                    onChange={(e) => setNewRequesterEmail(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-600 placeholder:text-slate-400"
+                  />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
+              </div>
+
+              {/* Reason */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  Reason for Reassignment (Audit Trail & Notes):
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="e.g. Original teacher on leave / vacation; reassigned to grade-level partner to complete revisions..."
+                  value={requesterReason}
+                  onChange={(e) => setRequesterReason(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-600 placeholder:text-slate-400"
+                />
+              </div>
+
+              {/* Feedback Alert */}
+              {requesterMsg && (
+                <div className={`p-3 rounded-lg text-xs font-medium border flex items-center space-x-2 ${
+                  requesterMsg.type === 'success' ? 'bg-green-50 text-green-800 border-green-200' : 'bg-red-50 text-red-800 border-red-200'
+                }`}>
+                  {requesterMsg.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" /> : <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />}
+                  <span>{requesterMsg.text}</span>
+                </div>
+              )}
+
+              {/* Modal Buttons */}
+              <div className="pt-2 flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRequesterModal(false)}
+                  disabled={reassigningRequester}
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reassigningRequester}
+                  className="px-4 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-800 rounded-lg shadow-sm transition flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {reassigningRequester ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Reassigning...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="w-4 h-4" />
+                      <span>Confirm & Notify Requester</span>
                     </>
                   )}
                 </button>

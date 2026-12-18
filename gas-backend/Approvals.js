@@ -292,6 +292,16 @@ function processApprovalAction(requestId, action, commentText, actorEmailOverrid
 
       // Notify teachers
       EmailService.notifyTeacherActionRequired(teacherRecipients, trip, actorEmail, commentText, appUrl);
+    } else if (action === "Comment") {
+      if (!commentText || !String(commentText).trim()) {
+        throw new Error("Please enter a comment before posting.");
+      }
+      newStatus = trip.Status;
+      stageTo = trip.Current_Stage;
+      newLocked = false;
+
+      // Notify teachers without changing status or stage
+      EmailService.notifyTeacherComment(teacherRecipients, trip, actorEmail, commentText, appUrl);
     } else {
       throw new Error("Unknown action: " + action);
     }
@@ -650,6 +660,108 @@ function reassignTripApprover(requestId, stageName, newApproverEmail, reason, ac
       stageName: targetStage,
       newApproverEmail: cleanNewEmail,
       oldApproverEmail: oldEmail,
+      reason: cleanReason,
+      timestamp: nowTimestamp
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Reassign / Edit the Original Requester Email for a field trip (Ops / Super Admin)
+ */
+function reassignTripRequester(requestId, newRequesterEmail, reason, actorEmailOverride) {
+  var actorEmail = actorEmailOverride || requireWvusdUser();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(CONFIG.LOCK_TIMEOUT_MS);
+
+  try {
+    var ss = getMasterSpreadsheet();
+    var reqSheet = ss.getSheetByName(CONFIG.TABS.REQUESTS);
+    var data = reqSheet.getDataRange().getValues();
+    var headers = data[0];
+
+    var reqRowIdx = -1;
+    var rowData = null;
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === requestId) {
+        reqRowIdx = i + 1;
+        rowData = data[i];
+        break;
+      }
+    }
+
+    if (reqRowIdx === -1) {
+      throw new Error("Request ID not found: " + requestId);
+    }
+
+    var trip = mapRowToObject(headers, rowData);
+
+    // Permission check (Ops Secretary, Ops Director, or Super Admin)
+    var userRoles = getUserRoles(actorEmail);
+    var isAuthorized = userRoles.isSuperAdmin || isDistrictSuperAdmin(actorEmail) || userRoles.isOpsSecretary || userRoles.isOpsDirector || userRoles.isAdmin || (actorEmail.toLowerCase() === "kwendland@wvusd.org");
+    if (!isAuthorized) {
+      throw new Error("You are not authorized to reassign the original requester for this trip.");
+    }
+
+    var cleanNewEmail = (newRequesterEmail || "").trim().toLowerCase();
+    if (!cleanNewEmail || cleanNewEmail.indexOf("@" + CONFIG.DISTRICT_DOMAIN) === -1) {
+      throw new Error("New requester email must be a valid @" + CONFIG.DISTRICT_DOMAIN + " address.");
+    }
+
+    var oldEmail = trip.Requester_Email || "";
+    var cleanReason = (reason || "").trim() || "Coverage / Requester reassignment by Operations";
+    var nowTimestamp = new Date().toISOString();
+
+    var requesterColIdx = headers.indexOf("Requester_Email") + 1;
+    var lastUpdatedColIdx = headers.indexOf("Last_Updated") + 1;
+
+    if (requesterColIdx > 0) {
+      reqSheet.getRange(reqRowIdx, requesterColIdx).setValue(cleanNewEmail);
+    }
+    if (lastUpdatedColIdx > 0) {
+      reqSheet.getRange(reqRowIdx, lastUpdatedColIdx).setValue(nowTimestamp);
+    }
+
+    // Append to Approval_Logs
+    var logId = "LOG-" + Utilities.getUuid().substring(0, 8).toUpperCase();
+    var logSheet = ss.getSheetByName(CONFIG.TABS.APPROVAL_LOGS);
+    var commentText = "Reassigned original requester from (" + (oldEmail || "none") + ") to (" + cleanNewEmail + "). Reason: " + cleanReason;
+
+    logSheet.appendRow([
+      logId,
+      requestId,
+      nowTimestamp,
+      actorEmail,
+      "Ops / District Admin",
+      "Reassigned Requester",
+      commentText,
+      trip.Current_Stage || "Under Review",
+      trip.Current_Stage || "Under Review"
+    ]);
+
+    // Append to Ops_Notes if tab exists
+    try {
+      submitTripNotes(requestId, "[Reassigned Requester]: Changed from " + (oldEmail || "none") + " to " + cleanNewEmail + " by " + actorEmail + ". Reason: " + cleanReason, false, actorEmail);
+    } catch (errNote) {
+      console.warn("Could not append to Ops_Notes: " + errNote.message);
+    }
+
+    // Notify the new requester
+    var appUrl = CONFIG.WEB_APP_URL || ScriptApp.getService().getUrl();
+    try {
+      EmailService.notifyRequesterReassigned(cleanNewEmail, trip, actorEmail, cleanReason, appUrl);
+    } catch (errMail) {
+      console.warn("Could not send requester reassignment email: " + errMail.message);
+    }
+
+    return {
+      success: true,
+      requestId: requestId,
+      newRequesterEmail: cleanNewEmail,
+      oldRequesterEmail: oldEmail,
       reason: cleanReason,
       timestamp: nowTimestamp
     };

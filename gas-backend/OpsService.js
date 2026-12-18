@@ -124,6 +124,7 @@ function getOpsTrips(userEmailOverride) {
       isApproverDelegated: currentStageObj ? !!currentStageObj.isDelegated : false,
       delegatedReason: currentStageObj ? (currentStageObj.delegatedReason || "") : "",
       teacherInCharge: trip.Teacher_In_Charge || "",
+      requesterEmail: trip.Requester_Email || "",
       group: trip.Group_Name || "",
       typeOfTrip: trip.Trip_Type || "",
       destination: trip.Destination || "",

@@ -983,6 +983,9 @@ function handleLocalFallback(action, payload) {
       } else if (payload.decision === 'Request Changes') {
         newStatus = "Action Required (Teacher Edit)";
         newStage = trip.Current_Stage; // Pauses at this stage
+      } else if (payload.decision === 'Comment') {
+        newStatus = trip.Status;
+        newStage = trip.Current_Stage;
       }
 
       trip.Status = newStatus;
@@ -996,7 +999,7 @@ function handleLocalFallback(action, payload) {
         timestamp: new Date().toISOString(),
         actorEmail: email,
         actorRole: trip.Current_Stage,
-        action: payload.decision === 'Request Changes' ? 'Request Changes' : (payload.decision === 'Approve' ? 'Approved' : 'Declined'),
+        action: payload.decision === 'Comment' ? 'Comment' : (payload.decision === 'Request Changes' ? 'Request Changes' : (payload.decision === 'Approve' ? 'Approved' : 'Declined')),
         commentText: payload.commentText || '',
         stageFrom: trip.Current_Stage,
         stageTo: newStage
@@ -1004,6 +1007,14 @@ function handleLocalFallback(action, payload) {
 
       return { success: true, status: newStatus, currentStage: newStage };
     }
+  }
+
+  if (action === 'reassignRequester') {
+    const idx = mockTrips.findIndex(t => t.Request_ID === payload.requestId);
+    if (idx > -1) {
+      mockTrips[idx].Requester_Email = (payload.newRequesterEmail || '').trim().toLowerCase();
+    }
+    return { success: true, requestId: payload.requestId, newRequesterEmail: payload.newRequesterEmail };
   }
 
   if (action === 'getRoster') {
@@ -1371,5 +1382,6 @@ export const api = {
   getOpsTrips: () => callGasApi('getOpsTrips'),
   submitTripNotes: (requestId, newNote, isCompleted) => callGasApi('submitTripNotes', { requestId, newNote, isCompleted }),
   reassignApprover: (requestId, stageName, newApproverEmail, reason) => callGasApi('reassignApprover', { requestId, stageName, newApproverEmail, reason }),
+  reassignRequester: (requestId, newRequesterEmail, reason) => callGasApi('reassignRequester', { requestId, newRequesterEmail, reason }),
   submitMealRequest: (requestId, payload) => callGasApi('submitMealRequest', { requestId, ...payload })
 };

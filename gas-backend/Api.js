@@ -225,6 +225,16 @@ function doPost(e) {
       return createJsonResponse({ success: true, data: reassignRes });
     }
 
+    if (action === "reassignRequester") {
+      var reqReassignRes = reassignTripRequester(
+        payload.requestId,
+        payload.newRequesterEmail,
+        payload.reason,
+        authUser.email
+      );
+      return createJsonResponse({ success: true, data: reqReassignRes });
+    }
+
     return createJsonResponse({ success: false, error: "Unknown action: " + action });
 
   } catch (err) {

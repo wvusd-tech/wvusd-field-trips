@@ -35,8 +35,12 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
     : studentCount;
 
   const handleAction = async (decision) => {
-    if (decision === 'Request Changes' && !commentText.trim()) {
-      alert("Please provide comments explaining what changes the teacher needs to make.");
+    if ((decision === 'Request Changes' || decision === 'Comment') && !commentText.trim()) {
+      alert(
+        decision === 'Comment'
+          ? "Please enter a comment or question before posting."
+          : "Please provide comments explaining what changes the teacher needs to make."
+      );
       return;
     }
     setSubmittingAction(decision);
@@ -370,7 +374,8 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
                         log.action === 'Approved' ? 'bg-green-100 text-green-800' :
                         log.action === 'Declined' ? 'bg-red-100 text-red-800' :
                         log.action === 'Request Changes' ? 'bg-amber-100 text-amber-800' :
-                        log.action === 'Reassigned Approver' ? 'bg-purple-100 text-purple-800 border border-purple-200' :
+                        log.action === 'Comment' ? 'bg-sky-100 text-sky-800 border border-sky-200' :
+                        (log.action === 'Reassigned Approver' || log.action === 'Reassigned Requester') ? 'bg-purple-100 text-purple-800 border border-purple-200' :
                         'bg-blue-100 text-blue-800'
                       }`}>
                         {log.action}
@@ -409,12 +414,32 @@ export default function TripDetailDrawer({ isOpen, onClose, tripData, onActionSu
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
+                onClick={() => handleAction('Comment')}
+                disabled={submitting}
+                title="Send a comment or question to the teacher without bouncing the trip back for edits"
+                className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-xs font-bold transition shadow-xs flex items-center space-x-1.5"
+              >
+                {submittingAction === 'Comment' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <MessageSquare className="w-3.5 h-3.5" />
+                )}
+                <span>{submittingAction === 'Comment' ? 'Posting...' : 'Add Comment'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleAction('Request Changes')}
                 disabled={submitting}
+                title="Unlock the form and return it to the teacher to make revisions"
                 className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 rounded-lg text-xs font-bold transition shadow-xs flex items-center space-x-1.5"
               >
-                {submittingAction === 'Request Changes' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{submittingAction === 'Request Changes' ? 'Sending...' : 'Request Changes / Comment'}</span>
+                {submittingAction === 'Request Changes' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5" />
+                )}
+                <span>{submittingAction === 'Request Changes' ? 'Requesting...' : 'Request Changes'}</span>
               </button>
 
               <button

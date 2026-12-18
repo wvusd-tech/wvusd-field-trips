@@ -134,6 +134,39 @@ var EmailService = {
   },
 
   /**
+   * Notify teacher of a comment/question without bouncing the trip back for edits
+   */
+  notifyTeacherComment: function(teacherEmails, requestData, actorEmail, comments, appUrl) {
+    var title = "New Comment on Field Trip: " + requestData.Request_ID;
+    var preheader = "Comment posted by " + actorEmail;
+    var content = 
+      '<p>An approver left a comment/question regarding your field trip request for <strong>' + requestData.Destination + '</strong>.</p>' +
+      '<div style="background-color: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; margin: 15px 0; border-radius: 4px;">' +
+        '<strong style="color: #1e3a8a;">Comment from ' + actorEmail + ':</strong><br>' +
+        '<span style="color: #1e40af; font-style: italic;">"' + (comments || "") + '"</span>' +
+      '</div>' +
+      '<p>Your request remains <strong>Under Review</strong> at stage <strong>' + (requestData.Current_Stage || "Review") + '</strong> (no form resubmission is required).</p>';
+
+    var html = this.wrapTemplate(title, preheader, content, appUrl, "View Field Trip Request");
+    this.send(teacherEmails, "Comment Added: " + requestData.Request_ID + " - " + requestData.Destination, html);
+  },
+
+  /**
+   * Notify new requester when a trip's original requester email is reassigned
+   */
+  notifyRequesterReassigned: function(newRequesterEmail, requestData, actorEmail, reason, appUrl) {
+    var title = "Field Trip Ownership Reassigned: " + requestData.Request_ID;
+    var preheader = "You are now the primary requester for this field trip";
+    var content = 
+      '<p>District Operations (<strong>' + actorEmail + '</strong>) has reassigned the primary requester for field trip <strong>' + requestData.Request_ID + ' (' + requestData.Destination + ')</strong> to your email address.</p>' +
+      (reason ? '<p><strong>Reason:</strong> ' + reason + '</p>' : '') +
+      '<p>You can now view, edit (if changes are requested), and manage permission slips for this trip in the Staff Portal.</p>';
+
+    var html = this.wrapTemplate(title, preheader, content, appUrl, "Open Staff Portal");
+    this.send(newRequesterEmail, "Requester Reassigned: " + requestData.Request_ID + " - " + requestData.Destination, html);
+  },
+
+  /**
    * Notify approvers that teacher has resubmitted their request
    */
   notifyResubmission: function(recipients, requestData, appUrl) {
